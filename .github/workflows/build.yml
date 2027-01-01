@@ -1,0 +1,32 @@
+name: build
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: mine
+      - uses: actions/checkout@v4
+        with:
+          repository: cabaletta/baritone
+          ref: v1.19.0
+          fetch-depth: 0
+          path: baritone
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - name: Add rooftop and build
+        run: |
+          cd baritone
+          D=src/main/java/baritone/command/defaults
+          cp ../mine/RooftopCommand.java $D/
+          sed -i 's/new HelpCommand(baritone),/&\n new RooftopCommand(baritone),/' $D/DefaultCommands.java
+          grep -q RooftopCommand $D/DefaultCommands.java
+          chmod +x gradlew
+          ./gradlew build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: my-baritone
+          path: baritone/dist/*.jar
