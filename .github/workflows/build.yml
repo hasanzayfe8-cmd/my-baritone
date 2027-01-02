@@ -13,20 +13,40 @@ jobs:
           ref: v1.19.0
           fetch-depth: 0
           path: baritone
+      - uses: actions/checkout@v4
+        with:
+          repository: ran4om/kiaclef
+          ref: v1.0.0
+          path: kiaclef
       - uses: actions/setup-java@v4
         with:
           distribution: zulu
-          java-version: 25
-      - name: Add rooftop and build
+          java-version: |
+            26
+            25
+      - name: Build Baritone
         run: |
           cd baritone
           D=src/main/java/baritone/command/defaults
-          cp ../mine/RooftopCommand.java $D/
-          sed -i 's/new HelpCommand(baritone),/&\n new RooftopCommand(baritone),/' $D/DefaultCommands.java
-          grep -q RooftopCommand $D/DefaultCommands.java
+          cp ../mine/RooftopCommand.java ../mine/AutobotCommand.java $D/
+          sed -i 's/new HelpCommand(baritone),/&\n new RooftopCommand(baritone),\n new AutobotCommand(baritone),/' $D/DefaultCommands.java
+          grep -q AutobotCommand $D/DefaultCommands.java
           chmod +x gradlew
           ./gradlew build -Pavailable_loaders=fabric
+      - name: Build Kiaclef
+        run: |
+          cd kiaclef
+          ls libs
+          OLD=$(ls libs/*baritone*.jar)
+          case "$OLD" in
+            *unoptimized*) T=unoptimized ;;
+            *standalone*) T=standalone ;;
+            *) T=api ;;
+          esac
+          cp ../baritone/dist/baritone-$T-fabric-*.jar "$OLD"
+          chmod +x gradlew
+          ./gradlew assemble -Porg.gradle.java.installations.fromEnv=JAVA_HOME_26_X64
       - uses: actions/upload-artifact@v4
         with:
-          name: my-baritone
-          path: baritone/dist/*.jar
+          name: my-autobot
+          path: kiaclef/build/libs/*.jar
